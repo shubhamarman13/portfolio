@@ -1,6 +1,19 @@
 // ===== Portfolio Data Configuration =====
 // Complete LinkedIn profile data for Shubham Arman
-// Last updated: April 2026
+// Last updated: December 2026
+
+// Job lengths are worked out from the start date, so they never go stale.
+// Counts both the first and the current month, the way LinkedIn does.
+const since = (year: number, month: number) => {
+  const now = new Date()
+  const total = (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month) + 1
+  const y = Math.floor(total / 12)
+  const m = total % 12
+  return [y && `${y} yr${y > 1 ? 's' : ''}`, m && `${m} mo${m > 1 ? 's' : ''}`].filter(Boolean).join(' ')
+}
+
+// YouTube numbers, read from the channel on 28 December 2026.
+export const youtube = { subscribers: '670+', videos: '98', views: '195,000+' }
 
 export const portfolioData = {
   // Personal Info
@@ -8,7 +21,7 @@ export const portfolioData = {
   title: "Associate Software Engineer at Accenture",
   tagline: "Founder of The Upcoming Programmer | Former President – Bodh Script Coding Club (LPU) | C++ & Python Developer",
   email: "shubhamarman13@gmail.com",
-  phone: "+91 98765 43210",
+  phone: "", // the old value was a sample number; the row stays hidden while this is empty
   location: "Phagwara, Punjab / Gurugram, India",
   resumeLink: import.meta.env.BASE_URL + "Shubham_Arman_Resume.docx",
   blogLink: "https://theupcomingprogrammer.com/",
@@ -24,48 +37,51 @@ export const portfolioData = {
 
   // About Section
   about: {
-    description: `I'm an Associate Software Engineer at Accenture, contributing to the design, development and 
-    secure deployment of enterprise applications using Python, Java, cloud and database technologies. As the 
-    Founder of "The Upcoming Programmer" — a YouTube channel with 573+ subscribers, 80+ videos and 113,000+ 
+    description: `I'm an Associate Software Engineer at Accenture, working in network security and firewalls with 
+    Palo Alto and Zscaler. I also build automation tools that turn hours of manual security checks into one upload. As the 
+    Founder of "The Upcoming Programmer" — a YouTube channel with ${youtube.subscribers} subscribers, ${youtube.videos} videos and ${youtube.views} 
     views — I help students transition from college to corporate careers.
 
     Former President of Bodh Script Coding Club at LPU, I've organized workshops, hackathons, and mentored 
     100+ students. With hands-on experience in cybersecurity, data science, DevSecOps, and full-stack 
     development, I bring a unique blend of technical depth and leadership to everything I do.`,
     highlights: [
-      "9+ months at Accenture",
-      "573+ YouTube subscribers",
-      "80+ tutorial videos",
-      "113,000+ total views",
+      `${since(2025, 8)} at Accenture`,
+      `${youtube.subscribers} YouTube subscribers`,
+      `${youtube.videos} tutorial videos`,
+      `${youtube.views} total views`,
     ],
   },
 
   // Skills (comprehensive from LinkedIn)
   skills: [
-    { name: "Python", level: 90, category: "backend" },
-    { name: "C++", level: 88, category: "backend" },
-    { name: "Java", level: 75, category: "backend" },
-    { name: "C", level: 82, category: "backend" },
-    { name: "HTML5 & CSS3", level: 92, category: "frontend" },
-    { name: "React.js", level: 65, category: "frontend" },
-    { name: "JavaScript", level: 72, category: "frontend" },
-    { name: "Bootstrap", level: 78, category: "frontend" },
-    { name: "WordPress", level: 70, category: "frontend" },
-    { name: "Tkinter (GUI)", level: 72, category: "frontend" },
-    { name: "Java Swing", level: 60, category: "frontend" },
-    { name: "Cybersecurity (OWASP)", level: 72, category: "security" },
-    { name: "Cloud Security (AWS)", level: 68, category: "security" },
-    { name: "NIST Framework", level: 65, category: "security" },
-    { name: "SIEM & Firewalls", level: 62, category: "security" },
-    { name: "DevSecOps", level: 65, category: "security" },
-    { name: "MySQL / DB Security", level: 75, category: "tools" },
-    { name: "Data Science & ML", level: 72, category: "tools" },
-    { name: "Linux Administration", level: 65, category: "tools" },
-    { name: "Microsoft Power BI", level: 60, category: "tools" },
-    { name: "NumPy & Pandas", level: 70, category: "tools" },
-    { name: "Git & GitHub", level: 80, category: "tools" },
-    { name: "Agile & ITIL 4", level: 65, category: "tools" },
-    { name: "Generative AI", level: 55, category: "tools" },
+    { name: "Python", category: "backend" },
+    { name: "C++", category: "backend" },
+    { name: "Java", category: "backend" },
+    { name: "C", category: "backend" },
+    { name: "HTML5 & CSS3", category: "frontend" },
+    { name: "React.js", category: "frontend" },
+    { name: "JavaScript", category: "frontend" },
+    { name: "Bootstrap", category: "frontend" },
+    { name: "WordPress", category: "frontend" },
+    { name: "Tkinter (GUI)", category: "frontend" },
+    { name: "Java Swing", category: "frontend" },
+    { name: "Palo Alto Firewalls", category: "security" },
+    { name: "Zscaler", category: "security" },
+    { name: "Security Automation", category: "security" },
+    { name: "Cybersecurity (OWASP)", category: "security" },
+    { name: "Cloud Security (AWS)", category: "security" },
+    { name: "NIST Framework", category: "security" },
+    { name: "SIEM & Firewalls", category: "security" },
+    { name: "DevSecOps", category: "security" },
+    { name: "MySQL / DB Security", category: "tools" },
+    { name: "Data Science & ML", category: "tools" },
+    { name: "Linux Administration", category: "tools" },
+    { name: "Microsoft Power BI", category: "tools" },
+    { name: "NumPy & Pandas", category: "tools" },
+    { name: "Git & GitHub", category: "tools" },
+    { name: "Agile & ITIL 4", category: "tools" },
+    { name: "Generative AI", category: "tools" },
   ],
 
   // Skill Categories
@@ -83,26 +99,26 @@ export const portfolioData = {
       role: "Associate Software Engineer",
       company: "Accenture",
       type: "Trainee",
-      duration: "August 2025 – Present · 9 mos",
+      duration: `August 2025 – Present · ${since(2025, 8)}`,
       location: "Gurugram, Haryana, India · Remote",
       description: [
-        "Contributing to the design, development and secure deployment of enterprise applications using Python, Java, cloud and database technologies",
-        "Supporting full SDLC — coding, testing, debugging, documentation and integration — following Agile and DevSecOps practices",
-        "Completed extensive internal learning in Security & Cybersecurity Fundamentals, NIST Framework, OWASP Top 10, SIEM, Cloud Security (AWS), Database Security (MySQL)",
-        "Hands-on with identity lifecycle management, vulnerability scanning, ITIL 4 processes and Generative AI concepts",
+        "Work in network security and firewalls, day to day on Palo Alto and Zscaler",
+        "Built three automation tools now in official use: IOC Analyzer, Firewall Rule Review, and Firewall Health Check & Backup",
+        "Received the Best Skill Star Award in 2026",
+        "Trained in OWASP Top 10, NIST Framework, SIEM, cloud security (AWS) and ITIL 4",
       ],
     },
     {
       role: "Founder & Content Creator",
       company: "The Upcoming Programmer (YouTube)",
       type: "Self-employed",
-      duration: "July 2023 – Present · 2 yrs 10 mos",
+      duration: `July 2023 – Present · ${since(2023, 7)}`,
       location: "India · Remote",
       description: [
         "Founded an online learning platform helping students transition from LPU to MNC careers",
         "Create easy-to-understand tutorials on Python, C, C++, Java, HTML, CSS, Web Development with WordPress & Bootstrap",
         "Guide MCA/BCA/BTech students on coding, projects and college to corporate life transition",
-        "Grew channel to 573+ subscribers, 80+ videos and 113,000+ total views",
+        `Grew channel to ${youtube.subscribers} subscribers, ${youtube.videos} videos and ${youtube.views} total views`,
       ],
     },
     {
@@ -160,24 +176,37 @@ export const portfolioData = {
   // Projects
   projects: [
     {
-      title: "The Upcoming Programmer (Blog & Platform)",
+      id: "ioc",
+      title: "IOC Analyzer",
       description:
-        "A comprehensive website designed to provide in-depth knowledge on programming — C, C++, Python, web development and digital marketing. Features tutorials, interactive exercises, and a progressive learning path from fundamentals to advanced concepts.",
-      tech: ["HTML5", "CSS3", "JavaScript", "Bootstrap", "WordPress", "SEO"],
-      liveLink: "",
-      githubLink: "https://github.com/shubhamarman13",
-      featured: true,
-    },
-    {
-      title: "UniversalConverter — Multi-Unit Converter",
-      description:
-        "A Python + Tkinter GUI tool for converting multiple units — weight, distance, temperature (including Kelvin to Joule). User-friendly design for switching between metrics like kilograms to pounds or Celsius to Kelvin.",
-      tech: ["Python", "Tkinter", "GUI Development", "OOP"],
+        "Built for Accenture. Upload an Excel sheet of thousands of IP addresses and it checks each one on three reputation platforms, then recommends block, allow or review.",
+      tech: ["Threat intelligence", "Automation", "Excel"],
       liveLink: "#",
-      githubLink: "https://github.com/shubhamarman13/UniversalConverter-A-Multi-Unit-Converter-with-Python-Tkinter",
+      githubLink: "#",
       featured: true,
     },
     {
+      id: "health",
+      title: "Firewall Health Check & Backup",
+      description:
+        "Built for Accenture and used globally. One click backs up every firewall, another checks their health and writes the report.",
+      tech: ["Firewalls", "Backup", "Reporting", "Automation"],
+      liveLink: "#",
+      githubLink: "#",
+      featured: true,
+    },
+    {
+      id: "firewall",
+      title: "Firewall Rule Review",
+      description:
+        "Built for Accenture. Upload a raw firewall export and it rates every rule against a baseline, with a recommendation and action. It replaces five to six hours of manual work per firewall.",
+      tech: ["Firewalls", "Baseline checks", "Risk rating", "Automation"],
+      liveLink: "#",
+      githubLink: "#",
+      featured: true,
+    },
+    {
+      id: "atm",
       title: "ATM Machine Simulation in C++",
       description:
         "A console-based ATM system implementing common banking operations — check balance, deposit and withdraw with PIN verification for security. Clean OOP architecture with error handling.",
@@ -187,15 +216,7 @@ export const portfolioData = {
       featured: true,
     },
     {
-      title: "Enterprise Security Applications",
-      description:
-        "Contributed to designing and deploying secure enterprise applications at Accenture following DevSecOps practices, OWASP Top 10 guidelines, NIST framework and cloud-native security standards.",
-      tech: ["Python", "Java", "AWS", "SIEM", "DevSecOps", "OWASP"],
-      liveLink: "#",
-      githubLink: "#",
-      featured: true,
-    },
-    {
+      id: "ml",
       title: "Data Science & ML Projects",
       description:
         "Built machine learning models and performed large-scale data analysis during internship at Prodigy InfoTech — uncovering actionable insights using Pandas, NumPy and Scikit-learn.",
@@ -205,9 +226,30 @@ export const portfolioData = {
       featured: false,
     },
     {
+      id: "converter",
+      title: "UniversalConverter — Multi-Unit Converter",
+      description:
+        "A Python + Tkinter GUI tool for converting multiple units — weight, distance, temperature. User-friendly design for switching between metrics like kilograms to pounds or Celsius to Kelvin.",
+      tech: ["Python", "Tkinter", "GUI Development", "OOP"],
+      liveLink: "#",
+      githubLink: "https://github.com/shubhamarman13/UniversalConverter-A-Multi-Unit-Converter-with-Python-Tkinter",
+      featured: true,
+    },
+    {
+      id: "blog",
+      title: "The Upcoming Programmer (Blog & Platform)",
+      description:
+        "A comprehensive website designed to provide in-depth knowledge on programming — C, C++, Python, web development and digital marketing. Features tutorials, interactive exercises, and a progressive learning path from fundamentals to advanced concepts.",
+      tech: ["HTML5", "CSS3", "JavaScript", "Bootstrap", "WordPress", "SEO"],
+      liveLink: "",
+      githubLink: "https://github.com/shubhamarman13",
+      featured: true,
+    },
+    {
+      id: "youtube",
       title: "YouTube Educational Channel",
       description:
-        "Created 80+ video tutorials on programming fundamentals (Python, C++, Java, HTML/CSS) and campus-to-corporate guidance, reaching 113,000+ views and 573+ subscribers.",
+        `Created ${youtube.videos} videos on programming fundamentals (Python, C++, Java, HTML/CSS) and campus-to-corporate guidance, reaching ${youtube.views} views and ${youtube.subscribers} subscribers.`,
       tech: ["Content Creation", "Python", "C++", "Java", "HTML/CSS"],
       liveLink: "https://www.youtube.com/@THEUPCOMINGPROGRAMMER",
       githubLink: "#",
@@ -294,6 +336,7 @@ export const portfolioData = {
 
   // Honors & Awards
   honors: [
+    "Best Skill Star Award — Accenture, 2026",
     "Python Logic Building — 1st Position in Quiz (Tech-Build, 2022)",
     "CTET Qualified — Central Teacher Eligibility Test (Score: 100, Jan 2020)",
     "STET Qualified — State Teacher Eligibility Test (Bihar Government)",

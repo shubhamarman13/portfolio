@@ -1,131 +1,157 @@
-import { motion, useInView } from 'framer-motion'
-import { useRef } from 'react'
-import { ExternalLink, Github, Star } from 'lucide-react'
-import { portfolioData } from '../data/portfolioData'
+import { useState } from 'react'
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { ArrowUpRight, Github } from 'lucide-react'
+import { useMotion } from '../motion'
+import { portfolioData, youtube } from '../data/portfolioData'
+import { FirewallDemo, HealthDemo, IocDemo } from './SecurityDemos'
 
-export default function Projects() {
-  const ref = useRef(null)
-  const isInView = useInView(ref, { once: true, margin: '-100px' })
+const units = [
+  { name: 'Weight', from: 'kg', to: 'lb', max: 120, start: 65, fn: (v: number) => v * 2.20462 },
+  { name: 'Distance', from: 'km', to: 'mi', max: 100, start: 42, fn: (v: number) => v * 0.621371 },
+  { name: 'Heat', from: '°C', to: '°F', max: 100, start: 37, fn: (v: number) => v * 1.8 + 32 },
+]
+
+function Converter() {
+  const [u, setU] = useState(0)
+  const [v, setV] = useState(units[0].start)
+  const unit = units[u]
+  return (
+    <div className="demo">
+      <div className="mini-tabs" role="group" aria-label="Unit type">
+        {units.map((x, i) => (
+          <button key={x.name} aria-pressed={u === i} onClick={() => { setU(i); setV(x.start) }}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+      <output htmlFor="convert">
+        {v} {unit.from} <span>=</span> {unit.fn(v).toFixed(1)} {unit.to}
+      </output>
+      <input id="convert" type="range" min={0} max={unit.max} value={v} onChange={(e) => setV(+e.target.value)} aria-label={`Value in ${unit.from}`} />
+    </div>
+  )
+}
+
+function Atm() {
+  const [pin, setPin] = useState('')
+  const open = pin.length === 4
+  return (
+    <div className="demo atm">
+      <div className="screen" aria-live="polite">
+        {open ? 'Welcome. Demo balance ₹5,000' : pin ? '•'.repeat(pin.length).padEnd(4, '–') : 'Enter any 4 digits'}
+      </div>
+      <div className="keys">
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0'].map((k) => (
+          <button key={k} onClick={() => setPin(k === 'Clear' ? '' : open ? k : pin + k)}>
+            {k}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Least-squares fit that updates as points are added.
+function FitLine() {
+  const seed = [[30, 118], [70, 96], [110, 104], [160, 70], [210, 62], [260, 36]]
+  const [pts, setPts] = useState(seed)
+  const n = pts.length
+  const mx = pts.reduce((s, p) => s + p[0], 0) / n
+  const my = pts.reduce((s, p) => s + p[1], 0) / n
+  const den = pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0) || 1
+  const m = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / den
+  const at = (x: number) => my + m * (x - mx)
+  return (
+    <div className="demo">
+      <svg
+        viewBox="0 0 300 150"
+        role="img"
+        aria-label="Sample scatter plot with a line fitted to the points"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          const p = [((e.clientX - r.left) / r.width) * 300, ((e.clientY - r.top) / r.height) * 150]
+          setPts([...pts.slice(-14), p])
+        }}
+      >
+        <motion.line x1={0} x2={300} animate={{ y1: at(0), y2: at(300) }} initial={false} stroke="var(--ice-deep)" strokeWidth={4} />
+        {pts.map((p, i) => (
+          <circle key={i} cx={p[0]} cy={p[1]} r={6} fill="var(--text)" />
+        ))}
+      </svg>
+      <p className="hint">
+        Sample data. Tap to add a point and the line refits.{' '}
+        <button className="textlink" onClick={() => setPts(seed)}>Reset</button>
+      </p>
+    </div>
+  )
+}
+
+const demos: Record<string, React.ReactNode> = {
+  ioc: <IocDemo />,
+  firewall: <FirewallDemo />,
+  health: <HealthDemo />,
+  converter: <Converter />,
+  atm: <Atm />,
+  ml: <FitLine />,
+  youtube: (
+    <div className="demo big">
+      <strong>{youtube.views}</strong>
+      <span>views across {youtube.videos} videos</span>
+    </div>
+  ),
+}
+
+function Card({ p }: { p: (typeof portfolioData.projects)[number] }) {
+  const { still } = useMotion()
+  const mx = useMotionValue(0.5)
+  const my = useMotionValue(0.5)
+  const rx = useSpring(useTransform(my, [0, 1], [5, -5]), { stiffness: 200, damping: 20 })
+  const ry = useSpring(useTransform(mx, [0, 1], [-5, 5]), { stiffness: 200, damping: 20 })
+  const glare = useTransform([mx, my], ([a, b]: number[]) => `radial-gradient(420px circle at ${a * 100}% ${b * 100}%, rgb(155 209 255 / .22), transparent 70%)`)
+  const code = p.githubLink !== '#' && p.githubLink !== portfolioData.socials.github ? p.githubLink : ''
+  const live = p.liveLink && p.liveLink !== '#' ? p.liveLink : ''
 
   return (
-    <section id="projects" className="section-padding relative" ref={ref}>
-      <div className="max-w-6xl mx-auto px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }}
-        >
-          <h2 className="section-title">
-            Featured <span className="gradient-text">Projects</span>
-          </h2>
-          <p className="section-subtitle">Things I've built that I'm proud of</p>
-        </motion.div>
+    <motion.article
+      className={`card ${p.id}`}
+      initial={{ y: 50, opacity: 0 }}
+      whileInView={{ y: 0, opacity: 1 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
+      style={still ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 1000 }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse') return
+        const r = e.currentTarget.getBoundingClientRect()
+        mx.set((e.clientX - r.left) / r.width)
+        my.set((e.clientY - r.top) / r.height)
+      }}
+      onPointerLeave={() => { mx.set(0.5); my.set(0.5) }}
+    >
+      <motion.div className="glare" style={{ background: glare }} />
+      <div className="card-text">
+        <h3>{p.title}</h3>
+        <p>{p.description}</p>
+        <p className="tech">{p.tech.join(', ')}</p>
+        {(code || live) && (
+          <div className="links">
+            {live && <a href={live} target="_blank" rel="noopener noreferrer">Visit <ArrowUpRight size={18} /></a>}
+            {code && <a href={code} target="_blank" rel="noopener noreferrer"><Github size={18} /> Code</a>}
+          </div>
+        )}
+      </div>
+      {demos[p.id]}
+    </motion.article>
+  )
+}
 
-        <div className="grid md:grid-cols-2 gap-6">
-          {portfolioData.projects.map((project, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 40 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: 0.15 * i }}
-              className="glass-card p-7 flex flex-col relative overflow-hidden group"
-            >
-              {/* Featured Badge */}
-              {project.featured && (
-                <div
-                  className="absolute top-4 right-4 flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold"
-                  style={{
-                    background: 'rgba(108, 99, 255, 0.15)',
-                    color: 'var(--accent-light)',
-                    border: '1px solid rgba(108, 99, 255, 0.3)',
-                  }}
-                >
-                  <Star size={12} />
-                  Featured
-                </div>
-              )}
-
-              {/* Project Number */}
-              <div
-                className="text-7xl font-black absolute -top-2 -left-1 opacity-5 select-none pointer-events-none"
-                style={{ fontFamily: 'var(--font-heading)' }}
-              >
-                {String(i + 1).padStart(2, '0')}
-              </div>
-
-              {/* Content */}
-              <div className="relative z-10 flex-1">
-                <h3
-                  className="text-xl font-bold mb-3"
-                  style={{ fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}
-                >
-                  {project.title}
-                </h3>
-                <p
-                  className="text-sm mb-5 leading-relaxed"
-                  style={{ color: 'var(--text-secondary)', lineHeight: '1.7' }}
-                >
-                  {project.description}
-                </p>
-
-                {/* Tech Tags */}
-                <div className="flex flex-wrap gap-2 mb-6">
-                  {project.tech.map((t) => (
-                    <span
-                      key={t}
-                      className="px-3 py-1 rounded-md text-xs font-medium"
-                      style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        color: 'var(--text-secondary)',
-                        border: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Links */}
-              <div className="flex items-center gap-4 relative z-10">
-                {project.githubLink && project.githubLink !== '#' && (
-                  <a
-                    href={project.githubLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm font-medium transition-colors duration-200"
-                    style={{ color: 'var(--text-secondary)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--accent-light)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
-                  >
-                    <Github size={16} />
-                    Code
-                  </a>
-                )}
-                {project.liveLink && project.liveLink !== '#' && (
-                  <a
-                    href={project.liveLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm font-medium transition-colors duration-200"
-                    style={{ color: 'var(--text-secondary)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--accent-light)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
-                  >
-                    <ExternalLink size={16} />
-                    Live Demo
-                  </a>
-                )}
-              </div>
-
-              {/* Hover Gradient */}
-              <div
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
-                style={{
-                  background: 'radial-gradient(circle at 50% 120%, rgba(108, 99, 255, 0.08), transparent 70%)',
-                }}
-              />
-            </motion.div>
+export default function Projects() {
+  return (
+    <section id="projects" className="band">
+      <div className="wrap">
+        <h2>Projects, some you can try right here</h2>
+        <div className="cards">
+          {portfolioData.projects.map((p) => (
+            <Card key={p.id} p={p} />
           ))}
         </div>
       </div>
