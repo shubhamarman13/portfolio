@@ -103,7 +103,7 @@ export const portfolioData = {
       description: [
         "Work in network security and firewalls, day to day on Palo Alto and Zscaler",
         "Built three automation tools now in official use: IOC Analyzer, Firewall Rule Review, and Firewall Health Check & Backup",
-        "Received the Best Skill Star Award in 2026",
+        "Received the Skill Star Award in 2026",
         "Trained in OWASP Top 10, NIST Framework, SIEM, cloud security (AWS) and ITIL 4",
       ],
     },
@@ -325,7 +325,7 @@ export const portfolioData = {
 
   // Honors & Awards
   honors: [
-    "Best Skill Star Award — Accenture, 2026",
+    "Skill Star Award — Accenture, 2026",
     "Python Logic Building — 1st Position in Quiz (Tech-Build, 2022)",
     "CTET Qualified — Central Teacher Eligibility Test (Score: 100, Jan 2020)",
     "STET Qualified — State Teacher Eligibility Test (Bihar Government)",
