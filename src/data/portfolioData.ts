@@ -24,7 +24,6 @@ export const portfolioData = {
   phone: "", // the old value was a sample number; the row stays hidden while this is empty
   location: "Phagwara, Punjab / Gurugram, India",
   resumeLink: import.meta.env.BASE_URL + "Shubham_Arman_Resume.docx",
-  blogLink: "https://theupcomingprogrammer.com/",
   connections: "500+",
 
   // Social Links
@@ -233,16 +232,6 @@ export const portfolioData = {
       tech: ["Python", "Tkinter", "GUI Development", "OOP"],
       liveLink: "#",
       githubLink: "https://github.com/shubhamarman13/UniversalConverter-A-Multi-Unit-Converter-with-Python-Tkinter",
-      featured: true,
-    },
-    {
-      id: "blog",
-      title: "The Upcoming Programmer (Blog & Platform)",
-      description:
-        "A comprehensive website designed to provide in-depth knowledge on programming — C, C++, Python, web development and digital marketing. Features tutorials, interactive exercises, and a progressive learning path from fundamentals to advanced concepts.",
-      tech: ["HTML5", "CSS3", "JavaScript", "Bootstrap", "WordPress", "SEO"],
-      liveLink: "",
-      githubLink: "https://github.com/shubhamarman13",
       featured: true,
     },
     {
