@@ -1,20 +1,19 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { MotionConfig, useReducedMotion } from 'framer-motion'
+import { MotionConfig } from 'framer-motion'
 
-const Ctx = createContext({ still: false, asked: false, toggle: () => {} })
+const Ctx = createContext({ still: false, toggle: () => {} })
 export const useMotion = () => useContext(Ctx)
 
-// Follows the device's "reduce motion" setting, and lets a visitor switch motion back on for this site.
+// Motion is on for every visitor until they switch it off; the choice is remembered on their device.
 export function MotionProvider({ children }: { children: ReactNode }) {
-  const asked = !!useReducedMotion()
   const [on, setOn] = useState(() => {
     try {
-      return localStorage.getItem('motion') === 'on'
+      return localStorage.getItem('motion') !== 'off'
     } catch {
-      return false
+      return true
     }
   })
-  const still = asked && !on
+  const still = !on
 
   useEffect(() => {
     document.documentElement.classList.toggle('still', still)
@@ -30,7 +29,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Ctx.Provider value={{ still, asked, toggle }}>
+    <Ctx.Provider value={{ still, toggle }}>
       <MotionConfig reducedMotion={still ? 'always' : 'never'}>{children}</MotionConfig>
     </Ctx.Provider>
   )

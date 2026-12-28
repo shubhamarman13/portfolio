@@ -51,7 +51,7 @@ function Stretchy({ text, className }: { text: string; className: string }) {
 }
 
 export default function Hero() {
-  const { still, asked, toggle } = useMotion()
+  const { still, toggle } = useMotion()
   const px = useMotionValue(0)
   const py = useMotionValue(0)
   const x = useSpring(px, { stiffness: 60, damping: 18 })
@@ -108,11 +108,9 @@ export default function Hero() {
           <a className="btn line" href={portfolioData.resumeLink} download>
             <FileText size={18} /> Resume
           </a>
-          {asked && (
-            <button className="btn line" onClick={toggle}>
-              <Sparkles size={18} /> {still ? 'Turn motion on' : 'Motion off'}
-            </button>
-          )}
+          <button className="btn line" onClick={toggle}>
+            <Sparkles size={18} /> {still ? 'Turn motion on' : 'Turn motion off'}
+          </button>
         </div>
       </div>
     </section>
