@@ -5,10 +5,10 @@ import { portfolioData } from '../data/portfolioData'
 
 const chips = [
   { label: 'Palo Alto', x: 9, y: 48, depth: 34 },
-  { label: 'Python', x: 19, y: 61, depth: 60 },
-  { label: 'Zscaler', x: 77, y: 46, depth: 48 },
-  { label: 'Automation', x: 71, y: 60, depth: 70 },
-  { label: 'Firewalls', x: 85, y: 56, depth: 26 },
+  { label: 'Python', x: 12, y: 62, depth: 60 },
+  { label: 'Zscaler', x: 77, y: 40, depth: 48 },
+  { label: 'Automation', x: 75, y: 61, depth: 70 },
+  { label: 'Firewalls', x: 85, y: 50, depth: 26 },
 ]
 
 // Letters widen and get heavier as the pointer comes close (variable font axes).

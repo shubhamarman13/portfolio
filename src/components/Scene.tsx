@@ -158,7 +158,7 @@ const fragment = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - .5);
     if (d > .5) discard;
-    vec3 col = mix(vec3(.36, .52, .72), vec3(.86, .95, 1.), clamp(glow, 0., 1.));
+    vec3 col = mix(vec3(.38, .62, .95), vec3(.86, .95, 1.), clamp(glow, 0., 1.));
     gl_FragColor = vec4(col, smoothstep(.5, .2, d) * alpha * clamp(glow, .2, 1.));
   }
 `
@@ -182,8 +182,8 @@ export default function Scene({ section }: { section: string }) {
       return // no WebGL: the page works without the background
     }
     const small = window.innerWidth < 760
-    const n = small ? 3200 : 7000
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+    const n = small ? 4200 : 7000
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     box.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
@@ -216,11 +216,13 @@ export default function Scene({ section }: { section: string }) {
     const tilt = new THREE.Vector2()
 
     const place = (k: number) => {
-      const x = small ? look.x * 0.35 : look.x
+      const upright = camera.aspect < 0.9
+      const x = upright ? look.x * 0.35 : look.x
       points.position.x += (x * half - points.position.x) * k
       points.position.y += (look.y - points.position.y) * k
       points.scale.setScalar(points.scale.x + (look.scale * fit - points.scale.x) * k)
-      u.alpha.value += (look.alpha * (small && look !== looks.home ? 0.6 : 1) - u.alpha.value) * k
+      // On an upright screen the shape is small and sits behind the text, so it needs more light, not less.
+      u.alpha.value += ((upright ? Math.max(0.48, look.alpha) : look.alpha) - u.alpha.value) * k
       u.wave.value += ((look === looks.skills ? 1 : 0) - u.wave.value) * k
     }
 
@@ -233,7 +235,7 @@ export default function Scene({ section }: { section: string }) {
       camera.updateProjectionMatrix()
       half = Math.tan((22.5 * Math.PI) / 180) * 10 * camera.aspect
       fit = Math.min(1, Math.max(0.55, camera.aspect * 0.85))
-      u.size.value = (h / 860) * 3.1 * renderer.getPixelRatio()
+      u.size.value = Math.max(3, (h / 860) * 3.1) * renderer.getPixelRatio()
     }
 
     go.current = (id) => {
