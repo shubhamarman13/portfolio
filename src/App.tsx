@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { MotionProvider } from './motion'
+import { MotionConfig } from 'framer-motion'
 import Dock from './components/Dock'
 import Hero from './components/Hero'
 import { About, Education, Experience } from './components/Story'
@@ -26,7 +26,7 @@ export default function App() {
   }, [])
 
   return (
-    <MotionProvider>
+    <MotionConfig reducedMotion="never">
       <Suspense fallback={null}>
         <Scene section={section} />
       </Suspense>
@@ -41,6 +41,6 @@ export default function App() {
       </main>
       <Dock active={section} onActive={setSection} onTerminal={() => setTerminal(true)} />
       <Terminal open={terminal} onClose={() => setTerminal(false)} />
-    </MotionProvider>
+    </MotionConfig>
   )
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMotion } from '../motion'
 import { portfolioData } from '../data/portfolioData'
 
 type Body = { x: number; y: number; vx: number; vy: number; w: number; h: number; held: boolean }
@@ -11,11 +10,10 @@ export default function SkillField() {
   const gravity = useRef(false)
   const [dropped, setDropped] = useState(false)
   const [category, setCategory] = useState('all')
-  const { still } = useMotion()
 
   useEffect(() => {
     const box = field.current
-    if (!box || still) return
+    if (!box) return
 
     let W = box.clientWidth
     let H = box.clientHeight
@@ -162,7 +160,7 @@ export default function SkillField() {
       box.removeEventListener('pointercancel', up)
       box.removeEventListener('pointerleave', leave)
     }
-  }, [still])
+  }, [])
 
   return (
     <section id="skills" className="band">
@@ -170,20 +168,18 @@ export default function SkillField() {
         <div className="head-row">
           <div>
             <h2>Skills you can throw around</h2>
-            <p className="lede">{still ? 'Pick a group to highlight it.' : 'Drag a chip, chase it with your cursor, or let them all fall.'}</p>
+            <p className="lede">Drag a chip, chase it with your cursor, or let them all fall.</p>
           </div>
-          {!still && (
-            <button
-              className="btn light"
-              aria-pressed={dropped}
-              onClick={() => {
-                gravity.current = !dropped
-                setDropped(!dropped)
-              }}
-            >
-              {dropped ? 'Let them float' : 'Turn on gravity'}
-            </button>
-          )}
+          <button
+            className="btn light"
+            aria-pressed={dropped}
+            onClick={() => {
+              gravity.current = !dropped
+              setDropped(!dropped)
+            }}
+          >
+            {dropped ? 'Let them float' : 'Turn on gravity'}
+          </button>
         </div>
 
         <div className="filters" role="group" aria-label="Highlight a skill group">
@@ -194,7 +190,7 @@ export default function SkillField() {
           ))}
         </div>
 
-        <ul ref={field} className={still ? 'field still' : 'field'}>
+        <ul ref={field} className="field">
           {portfolioData.skills.map((s, i) => (
             <li
               key={s.name}

@@ -1,7 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
-import { FileText, Mail, Sparkles } from 'lucide-react'
-import { useMotion } from '../motion'
+import { FileText, Mail } from 'lucide-react'
 import { portfolioData } from '../data/portfolioData'
 
 const chips = [
@@ -15,10 +14,9 @@ const chips = [
 // Letters widen and get heavier as the pointer comes close (variable font axes).
 function Stretchy({ text, className }: { text: string; className: string }) {
   const ref = useRef<HTMLSpanElement>(null)
-  const { still } = useMotion()
 
   useEffect(() => {
-    if (still || !window.matchMedia('(hover: hover)').matches) return
+    if (!window.matchMedia('(hover: hover)').matches) return
     const letters = Array.from(ref.current!.children) as HTMLElement[]
     let raf = 0
     const move = (e: PointerEvent) => {
@@ -39,7 +37,7 @@ function Stretchy({ text, className }: { text: string; className: string }) {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', move)
     }
-  }, [still])
+  }, [])
 
   return (
     <span ref={ref} className={className} aria-hidden="true">
@@ -51,20 +49,30 @@ function Stretchy({ text, className }: { text: string; className: string }) {
 }
 
 export default function Hero() {
-  const { still, toggle } = useMotion()
+  const hero = useRef<HTMLElement>(null)
+  const copy = useRef<HTMLDivElement>(null)
   const px = useMotionValue(0)
   const py = useMotionValue(0)
   const x = useSpring(px, { stiffness: 60, damping: 18 })
   const y = useSpring(py, { stiffness: 60, damping: 18 })
 
+  // Tells the CSS how tall the text block is, so the surname always sits above it.
+  useLayoutEffect(() => {
+    const measure = () => hero.current!.style.setProperty('--copy', `${copy.current!.offsetHeight}px`)
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(copy.current!)
+    return () => watch.disconnect()
+  }, [])
+
   const move = (e: React.PointerEvent) => {
-    if (still || e.pointerType !== 'mouse') return
+    if (e.pointerType !== 'mouse') return
     px.set(e.clientX / window.innerWidth - 0.5)
     py.set(e.clientY / window.innerHeight - 0.5)
   }
 
   return (
-    <section id="home" className="hero" onPointerMove={move}>
+    <section id="home" ref={hero} className="hero" onPointerMove={move}>
       <motion.div className="hero-light" style={{ x: useTransform(x, (v) => v * 500), y: useTransform(y, (v) => v * 300) }} />
 
       <h1 aria-label={portfolioData.name}>
@@ -96,7 +104,7 @@ export default function Hero() {
         ))}
       </div>
 
-      <div className="hero-copy">
+      <div ref={copy} className="hero-copy">
         <p>
           Associate Software Engineer at Accenture, working in network security and building the tools that automate it. Founder
           of The Upcoming Programmer.
@@ -108,9 +116,6 @@ export default function Hero() {
           <a className="btn line" href={portfolioData.resumeLink} download>
             <FileText size={18} /> Resume
           </a>
-          <button className="btn line" onClick={toggle}>
-            <Sparkles size={18} /> {still ? 'Turn motion on' : 'Turn motion off'}
-          </button>
         </div>
       </div>
     </section>

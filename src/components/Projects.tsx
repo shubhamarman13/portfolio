@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { ArrowUpRight, Github } from 'lucide-react'
-import { useMotion } from '../motion'
 import { portfolioData, youtube } from '../data/portfolioData'
 import { FirewallDemo, HealthDemo, IocDemo } from './SecurityDemos'
 
@@ -102,7 +101,6 @@ const demos: Record<string, React.ReactNode> = {
 }
 
 function Card({ p }: { p: (typeof portfolioData.projects)[number] }) {
-  const { still } = useMotion()
   const mx = useMotionValue(0.5)
   const my = useMotionValue(0.5)
   const rx = useSpring(useTransform(my, [0, 1], [5, -5]), { stiffness: 200, damping: 20 })
@@ -118,7 +116,7 @@ function Card({ p }: { p: (typeof portfolioData.projects)[number] }) {
       whileInView={{ y: 0, opacity: 1 }}
       viewport={{ once: true, amount: 0.1 }}
       transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
-      style={still ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 1000 }}
+      style={{ rotateX: rx, rotateY: ry, transformPerspective: 1000 }}
       onPointerMove={(e) => {
         if (e.pointerType !== 'mouse') return
         const r = e.currentTarget.getBoundingClientRect()

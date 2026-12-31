@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { useMotion } from '../motion'
 
 type Draw = (c: CanvasRenderingContext2D) => void
 type Look = { x: number; y: number; scale: number; alpha: number; spin?: boolean; make: (n: number) => Float32Array }
@@ -168,7 +167,6 @@ export default function Scene({ section }: { section: string }) {
   const host = useRef<HTMLDivElement>(null)
   const go = useRef<(id: string) => void>(() => {})
   const current = useRef(section)
-  const { still } = useMotion()
 
   useEffect(() => {
     current.current = section
@@ -236,10 +234,6 @@ export default function Scene({ section }: { section: string }) {
       half = Math.tan((22.5 * Math.PI) / 180) * 10 * camera.aspect
       fit = Math.min(1, Math.max(0.55, camera.aspect * 0.85))
       u.size.value = (h / 860) * 3.1 * renderer.getPixelRatio()
-      if (still) {
-        place(1)
-        render()
-      }
     }
 
     go.current = (id) => {
@@ -256,12 +250,7 @@ export default function Scene({ section }: { section: string }) {
       }
       t.set(shape(id))
       from.needsUpdate = to.needsUpdate = true
-      u.mixv.value = still ? 1 : 0
-      if (still) {
-        points.rotation.set(0, 0, 0)
-        place(1)
-        render()
-      }
+      u.mixv.value = 0
     }
 
     const move = (e: PointerEvent) => {
@@ -288,31 +277,26 @@ export default function Scene({ section }: { section: string }) {
       render()
       raf = requestAnimationFrame(tick)
     }
-    const visible = () => {
-      cancelAnimationFrame(raf)
-      last = performance.now()
-      if (!document.hidden && !still) raf = requestAnimationFrame(tick)
-    }
 
     size()
     place(1)
     render()
-    visible()
+    // Always start: browsers pause this by themselves in the background, and some iPhone
+    // in-app browsers report the page as hidden while it is opening.
+    raf = requestAnimationFrame(tick)
     window.addEventListener('resize', size)
     window.addEventListener('pointermove', move)
-    document.addEventListener('visibilitychange', visible)
     return () => {
       cancelAnimationFrame(raf)
       go.current = () => {}
       window.removeEventListener('resize', size)
       window.removeEventListener('pointermove', move)
-      document.removeEventListener('visibilitychange', visible)
       geo.dispose()
       mat.dispose()
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [still])
+  }, [])
 
   return <div ref={host} className="scene" aria-hidden="true" />
 }
