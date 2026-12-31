@@ -61,7 +61,13 @@ main { position: relative; z-index: 1; }
 
 /* Hero: name behind, person, surname in front */
 .hero {
-  position: relative; height: 100svh; min-height: 620px; max-height: 1100px;
+  /* The surname sits above the text block (--copy, measured in Hero.tsx) and the photo is lifted
+     with it, so the name stays under the chin even when the phone uses large text. */
+  --img: min(80svh, 880px); --rest: 23svh; --fs: min(19vw, 27svh); --top: 7svh;
+  --low: max(var(--rest), var(--copy, 0px) - 26px);
+  --name-top: calc(var(--low) + var(--fs) * .8);
+  position: relative; height: 100svh; max-height: 1100px;
+  min-height: max(620px, var(--name-top) + var(--img) * .302 + var(--top) + 8vw + 14px);
   overflow: hidden; isolation: isolate; color: var(--text);
 }
 .hero-light {
@@ -74,9 +80,9 @@ main { position: relative; z-index: 1; }
   display: flex; white-space: nowrap; line-height: .8; letter-spacing: -.03em; user-select: none;
 }
 .word span { font-variation-settings: 'wdth' 76, 'wght' 800; transition: font-variation-settings .25s ease-out; }
-.back .word { top: 7svh; font-size: min(24vw, 40svh); }
-.front .word { bottom: max(23svh, var(--copy, 0px) - 26px); font-size: min(19vw, 27svh); }
-.person img { position: absolute; bottom: 0; left: 50%; height: 80svh; max-height: 880px; width: auto; max-width: none; margin-left: calc(min(80svh, 880px) * -.421); }
+.back .word { top: var(--top); font-size: min(24vw, 40svh); }
+.front .word { bottom: var(--low); font-size: var(--fs); }
+.person img { position: absolute; bottom: max(0px, var(--name-top) + 14px - var(--img) * .698); left: 50%; height: var(--img); width: auto; max-width: none; margin-left: calc(var(--img) * -.421); }
 
 .hero-chips { position: absolute; inset: 0; pointer-events: none; }
 .chip-spot { position: absolute; }
@@ -259,7 +265,7 @@ footer { margin-top: 56px; font-size: 15px; color: var(--mute); }
 @media (max-width: 1000px) {
   .hero-copy { flex-direction: column; align-items: start; gap: 16px; }
   .hero-copy p { max-width: 60ch; }
-  .front .word { bottom: max(32svh, var(--copy, 0px) - 26px); }
+  .hero { --rest: 32svh; }
   .cards .card.ioc { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
@@ -281,15 +287,14 @@ footer { margin-top: 56px; font-size: 15px; color: var(--mute); }
   .schools .more { grid-column: 1; }
   .hero-copy { flex-direction: column; align-items: start; gap: 16px; padding-bottom: 90px; }
   .hero-copy p { font-size: 16px; }
-  .back .word { top: 11svh; font-size: 25vw; }
-  .front .word { bottom: max(37svh, var(--copy, 0px) - 26px); font-size: min(23vw, 13svh); }
-  .person img { height: max(74svh, 480px); margin-left: calc(max(74svh, 480px) * -.421); }
+  .hero { --img: max(74svh, 480px); --rest: 37svh; --fs: min(23vw, 13svh); --top: 11svh; }
+  .back .word { font-size: 25vw; }
   .dock { gap: 0; }
   .actions { flex-wrap: wrap; gap: 8px; }
   .actions .btn { padding: 0 16px; font-size: 15px; min-height: 46px; }
   .chip { padding: 7px 13px; font-size: 14px; }
   .chip-spot:nth-child(1) { left: 5% !important; top: 31% !important; }
   .chip-spot:nth-child(3) { left: 73% !important; top: 35% !important; }
-  .chip-spot:nth-child(4) { left: 5% !important; top: 47% !important; }
+  .chip-spot:nth-child(4) { left: 5% !important; top: auto !important; bottom: calc(var(--name-top) + 14px); }
   .chip-spot:nth-child(2), .chip-spot:nth-child(5) { display: none; }
 }
