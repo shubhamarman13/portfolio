@@ -42,7 +42,8 @@ h3 { font-size: 22px; line-height: 1.2; font-weight: 750; }
 .wrap { width: min(1240px, 100% - 40px); margin-inline: auto; }
 .band { padding-block: clamp(64px, 9vw, 128px); }
 .scene { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }
-main { position: relative; z-index: 1; }
+/* Up and down still scrolls; sideways swipes spin the shape behind the page (Scene.tsx). */
+main { position: relative; z-index: 1; touch-action: pan-y pinch-zoom; }
 .lede { margin-top: 14px; font-size: 19px; }
 
 .btn {

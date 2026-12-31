@@ -131,8 +131,9 @@ const looks: Record<string, Look> = {
 const vertex = /* glsl */ `
   attribute vec3 to;
   attribute float seed;
-  uniform float mixv, time, size, wave;
+  uniform float mixv, time, size, wave, reach;
   uniform vec2 mouse;
+  uniform vec3 shock; // where a tap landed, and seconds since
   varying float glow;
   void main() {
     float m = smoothstep(seed * .45, seed * .45 + .55, mixv);
@@ -143,13 +144,18 @@ const vertex = /* glsl */ `
     vec4 world = modelMatrix * vec4(p, 1.);
     vec2 away = world.xy - mouse;
     float d = length(away);
-    float push = smoothstep(1.7, 0., d);
-    world.xy += away / max(d, .001) * push * 1.1;
-    world.z += push * 1.2;
+    float push = smoothstep(reach, 0., d);
+    world.xy += away / max(d, .001) * push * reach * .65;
+    world.z += push * reach * .7;
+    vec2 off = world.xy - shock.xy;
+    float far = length(off);
+    float ring = exp(-pow((far - shock.z * reach * 4.) / (reach * .4), 2.)) * exp(-shock.z * 1.5);
+    world.xy += off / max(far, .001) * ring * reach * .6;
+    world.z += ring * reach * .6;
     vec4 view = viewMatrix * world;
-    glow = push + smoothstep(-13., -7., view.z) * .75 + .15 + .25 * step(.96, seed) * (1. + sin(time * 3. + seed * 400.));
+    glow = push * .5 + ring * .7 + smoothstep(-13., -7., view.z) * .75 + .15 + .25 * step(.96, seed) * (1. + sin(time * 3. + seed * 400.));
     gl_Position = projectionMatrix * view;
-    gl_PointSize = size * (.7 + seed * .7 + push * 1.5) * (10. / -view.z);
+    gl_PointSize = size * (.7 + seed * .7 + push * .8 + ring * .8) * (10. / -view.z);
   }
 `
 const fragment = /* glsl */ `
@@ -201,7 +207,7 @@ export default function Scene({ section }: { section: string }) {
     geo.setAttribute('seed', new THREE.BufferAttribute(seeds, 1))
     const u = {
       mixv: { value: 1 }, time: { value: 0 }, size: { value: 1 }, wave: { value: 0 }, alpha: { value: looks[current.current].alpha },
-      mouse: { value: new THREE.Vector2(99, 99) },
+      mouse: { value: new THREE.Vector2(99, 99) }, shock: { value: new THREE.Vector3(0, 0, 99) }, reach: { value: 1.7 },
     }
     const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false })
     const points = new THREE.Points(geo, mat)
@@ -212,6 +218,8 @@ export default function Scene({ section }: { section: string }) {
     let fit = 1
     let look = looks[current.current]
     let rot = 0
+    let spin = 0 // speed left over from a swipe
+    let held: { id: number; x: number; far: number; at: number } | null = null
     const mouse = new THREE.Vector2(99, 99)
     const tilt = new THREE.Vector2()
 
@@ -255,12 +263,38 @@ export default function Scene({ section }: { section: string }) {
       u.mixv.value = 0
     }
 
+    const spot = (e: PointerEvent) => {
+      const h = box.clientHeight
+      const unit = (2 * Math.tan((22.5 * Math.PI) / 180) * 10) / h
+      return [(e.clientX - box.clientWidth / 2) * unit, (h / 2 - e.clientY) * unit] as const
+    }
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return
-      const x = (e.clientX / window.innerWidth) * 2 - 1
-      const y = 1 - (e.clientY / window.innerHeight) * 2
-      tilt.set(x, y)
-      mouse.set(x * half, y * Math.tan((22.5 * Math.PI) / 180) * 10)
+      if (e.pointerType === 'mouse') tilt.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2)
+      else if (held?.id !== e.pointerId) return
+      mouse.set(...spot(e))
+      if (held?.id !== e.pointerId) return
+      const turn = ((e.clientX - held.x) / Math.min(window.innerWidth, 700)) * Math.PI * 1.3
+      const dt = Math.max(8, e.timeStamp - held.at) / 1000
+      rot += turn
+      spin += (turn / dt - spin) * 0.4
+      held = { id: held.id, x: e.clientX, far: held.far + Math.abs(e.clientX - held.x), at: e.timeStamp }
+    }
+    // A tap sends a wave through the shape, a sideways swipe spins it. Controls keep their own gestures.
+    const down = (e: PointerEvent) => {
+      if (e.button || (e.target as Element).closest?.('a, button, input, textarea, select, label, dialog, .chip, .field, .cards')) return
+      if (e.pointerType === 'mouse' && !(e.target as Element).closest('.hero')) return
+      held = { id: e.pointerId, x: e.clientX, far: 0, at: e.timeStamp }
+      spin = 0
+      const [x, y] = spot(e)
+      mouse.set(x, y)
+      if (e.pointerType !== 'mouse') u.mouse.value.copy(mouse)
+    }
+    const up = (e: PointerEvent) => {
+      if (held?.id !== e.pointerId) return
+      if (e.timeStamp - held.at > 90) spin = 0
+      if (e.type === 'pointerup' && held.far < 8) u.shock.value.set(...spot(e), 0)
+      held = null
+      if (e.pointerType !== 'mouse') mouse.set(99, 99)
     }
 
     let raf = 0
@@ -270,8 +304,14 @@ export default function Scene({ section }: { section: string }) {
       last = now
       u.time.value += dt
       u.mixv.value = Math.min(1, u.mixv.value + dt / 1.5)
+      u.shock.value.z += dt
+      u.reach.value = points.scale.x * 1.5
+      if (!held) {
+        rot += spin * dt
+        spin *= Math.exp(-dt * 1.4)
+      }
       if (look.spin) rot += dt * 0.16
-      else rot += (Math.round(rot / (Math.PI * 2)) * Math.PI * 2 - rot) * Math.min(1, dt * 3)
+      else if (!held && Math.abs(spin) < 2) rot += (Math.round(rot / (Math.PI * 2)) * Math.PI * 2 - rot) * Math.min(1, dt * 3)
       points.rotation.y = rot + tilt.x * 0.22
       points.rotation.x += (-tilt.y * 0.16 - points.rotation.x) * 0.06
       u.mouse.value.lerp(mouse, mouse.x > 90 ? 1 : 0.16)
@@ -288,11 +328,17 @@ export default function Scene({ section }: { section: string }) {
     raf = requestAnimationFrame(tick)
     window.addEventListener('resize', size)
     window.addEventListener('pointermove', move)
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
     return () => {
       cancelAnimationFrame(raf)
       go.current = () => {}
       window.removeEventListener('resize', size)
       window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
       geo.dispose()
       mat.dispose()
       renderer.dispose()
