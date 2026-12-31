@@ -128,10 +128,24 @@ const looks: Record<string, Look> = {
   contact: { x: -0.5, y: -1.2, scale: 0.8, alpha: 0.5, make: at },
 }
 
+// The opening film tells what Shubham does: security first, then automation, then the globe.
+const tall = window.innerWidth < window.innerHeight * 0.9
+const film: Record<string, Look> = {
+  shield: { x: 0, y: tall ? 0.6 : 1, scale: tall ? 1.15 : 0.88, alpha: 1, make: shield },
+  code: { x: 0, y: tall ? 0.6 : 1, scale: tall ? 1.15 : 1, alpha: 1, make: code },
+}
+const page = document.documentElement
+declare global {
+  interface Window {
+    endIntro?: () => void
+    introTimer?: number
+  }
+}
+
 const vertex = /* glsl */ `
   attribute vec3 to;
   attribute float seed;
-  uniform float mixv, time, size, wave, reach;
+  uniform float mixv, time, size, wave, reach, scan;
   uniform vec2 mouse;
   uniform vec3 shock; // where a tap landed, and seconds since
   varying float glow;
@@ -140,6 +154,8 @@ const vertex = /* glsl */ `
     vec3 p = mix(position, to, m);
     float mid = sin(m * 3.1416);
     p += vec3(sin(seed * 91.), cos(seed * 57.), sin(seed * 33.)) * mid * 1.6;
+    float beam = exp(-pow((p.y - scan) / .3, 2.)); // light that scans the shape in the opening
+    p.z += beam * .5;
     p.y += sin(time * 1.1 + p.x * .8 + p.z * .6) * mix(.03, .28, wave);
     vec4 world = modelMatrix * vec4(p, 1.);
     vec2 away = world.xy - mouse;
@@ -153,9 +169,9 @@ const vertex = /* glsl */ `
     world.xy += off / max(far, .001) * ring * reach * .6;
     world.z += ring * reach * .6;
     vec4 view = viewMatrix * world;
-    glow = push * .5 + ring * .7 + smoothstep(-13., -7., view.z) * .75 + .15 + .25 * step(.96, seed) * (1. + sin(time * 3. + seed * 400.));
+    glow = beam * .8 + push * .5 + ring * .7 + smoothstep(-13., -7., view.z) * .75 + .15 + .25 * step(.96, seed) * (1. + sin(time * 3. + seed * 400.));
     gl_Position = projectionMatrix * view;
-    gl_PointSize = size * (.7 + seed * .7 + push * .8 + ring * .8) * (10. / -view.z);
+    gl_PointSize = size * (.7 + seed * .7 + push * .8 + ring * .8 + beam * .9) * (10. / -view.z);
   }
 `
 const fragment = /* glsl */ `
@@ -185,6 +201,7 @@ export default function Scene({ section }: { section: string }) {
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, powerPreference: 'low-power' })
     } catch {
+      window.endIntro?.()
       return // no WebGL: the page works without the background
     }
     const small = window.innerWidth < 760
@@ -197,16 +214,19 @@ export default function Scene({ section }: { section: string }) {
     camera.position.z = 10
 
     const cache: Record<string, Float32Array> = {}
-    const shape = (id: string) => (cache[id] ??= looks[id].make(n))
+    const shape = (id: string) => (cache[id] ??= (film[id] ?? looks[id]).make(n))
+    // Seconds into the film; null once it is over or when the page has already appeared.
+    let opening: number | null = page.classList.contains('intro') ? 0 : null
     const seeds = Float32Array.from({ length: n }, Math.random)
     const geo = new THREE.BufferGeometry()
-    const from = new THREE.BufferAttribute(shape(current.current).slice(), 3)
-    const to = new THREE.BufferAttribute(shape(current.current).slice(), 3)
+    const dust = () => Float32Array.from({ length: n * 3 }, (_, i) => rand(-1, 1) * [tall ? 4 : 7, tall ? 7 : 4, 2][i % 3])
+    const from = new THREE.BufferAttribute(opening === null ? shape(current.current).slice() : dust(), 3)
+    const to = new THREE.BufferAttribute(shape(opening === null ? current.current : 'shield').slice(), 3)
     geo.setAttribute('position', from)
     geo.setAttribute('to', to)
     geo.setAttribute('seed', new THREE.BufferAttribute(seeds, 1))
     const u = {
-      mixv: { value: 1 }, time: { value: 0 }, size: { value: 1 }, wave: { value: 0 }, alpha: { value: looks[current.current].alpha },
+      mixv: { value: opening === null ? 1 : 0 }, scan: { value: 99 }, time: { value: 0 }, size: { value: 1 }, wave: { value: 0 }, alpha: { value: looks[current.current].alpha },
       mouse: { value: new THREE.Vector2(99, 99) }, shock: { value: new THREE.Vector3(0, 0, 99) }, reach: { value: 1.7 },
     }
     const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false })
@@ -216,7 +236,7 @@ export default function Scene({ section }: { section: string }) {
 
     let half = 1
     let fit = 1
-    let look = looks[current.current]
+    let look = opening === null ? looks[current.current] : film.shield
     let rot = 0
     let spin = 0 // speed left over from a swipe
     let held: { id: number; x: number; far: number; at: number } | null = null
@@ -246,8 +266,8 @@ export default function Scene({ section }: { section: string }) {
       u.size.value = Math.max(3, (h / 860) * 3.1) * renderer.getPixelRatio()
     }
 
-    go.current = (id) => {
-      const next = looks[id]
+    const morph = (id: string) => {
+      const next = film[id] ?? looks[id]
       if (!next || next === look) return
       look = next
       const f = from.array as Float32Array
@@ -261,6 +281,42 @@ export default function Scene({ section }: { section: string }) {
       t.set(shape(id))
       from.needsUpdate = to.needsUpdate = true
       u.mixv.value = 0
+    }
+
+    go.current = (id) => opening === null && morph(id)
+
+    const skips = ['pointerdown', 'keydown', 'wheel'] as const
+    const finish = () => {
+      if (opening === null) return
+      opening = null
+      u.scan.value = 99
+      window.endIntro?.()
+      skips.forEach((e) => window.removeEventListener(e, finish))
+      morph(current.current)
+    }
+    if (opening !== null) {
+      clearTimeout(window.introTimer)
+      window.introTimer = window.setTimeout(finish, 6000) // e.g. opened in a background tab
+      skips.forEach((e) => window.addEventListener(e, finish, { passive: true }))
+      page.classList.add('film-on', 'film-1')
+    }
+    // Shield, scanned from the top at 0.8 s; code from 1.4 s, scanned at 2 s; the page's own shape from 2.4 s.
+    const play = (dt: number) => {
+      const before = opening!
+      const now = (opening = before + dt)
+      const at = (t: number) => before < t && now >= t
+      const start = now < 1.6 ? 0.8 : 2
+      u.scan.value = now < 0.8 ? 99 : 3.6 - ((now - start) / 0.5) * 7.2
+      if (at(1.4)) {
+        morph('code')
+        page.classList.replace('film-1', 'film-2')
+      }
+      if (at(2.4)) {
+        morph(current.current)
+        u.shock.value.set(0, 0.6, 0)
+        page.classList.remove('film-2')
+      }
+      if (now >= 2.95) finish()
     }
 
     const spot = (e: PointerEvent) => {
@@ -303,7 +359,8 @@ export default function Scene({ section }: { section: string }) {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       u.time.value += dt
-      u.mixv.value = Math.min(1, u.mixv.value + dt / 1.5)
+      u.mixv.value = Math.min(1, u.mixv.value + dt / (opening === null ? 1.5 : 0.75))
+      if (opening !== null) play(dt)
       u.shock.value.z += dt
       u.reach.value = points.scale.x * 1.5
       if (!held) {
@@ -334,6 +391,7 @@ export default function Scene({ section }: { section: string }) {
     return () => {
       cancelAnimationFrame(raf)
       go.current = () => {}
+      skips.forEach((e) => window.removeEventListener(e, finish))
       window.removeEventListener('resize', size)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerdown', down)

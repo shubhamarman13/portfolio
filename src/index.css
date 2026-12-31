@@ -44,6 +44,24 @@ h3 { font-size: 22px; line-height: 1.2; font-weight: 750; }
 .scene { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; }
 /* Up and down still scrolls; sideways swipes spin the shape behind the page (Scene.tsx). */
 main { position: relative; z-index: 1; touch-action: pan-y pinch-zoom; }
+
+/* Opening film: the page waits, then the name and photo rise in. */
+main, .dock { transition: opacity .6s; }
+.intro > body { overflow: hidden; }
+.intro main, .intro .dock { opacity: 0; visibility: hidden; transition: none; }
+.back .word, .front .word, .person img, .hero-copy, .hero-chips { transition: translate 1s cubic-bezier(.2, .8, .2, 1); }
+.intro .back .word { translate: 0 -90px; }
+.intro .person img { translate: 0 140px; }
+.intro .front .word { translate: 0 120px; }
+.intro .hero-copy, .intro .hero-chips { translate: 0 60px; }
+.film { display: none; }
+.intro .film { display: block; position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.film p { position: absolute; left: 0; right: 0; bottom: 13vh; padding: 0 20px; text-align: center; font-size: clamp(26px, 4.4vw, 54px); line-height: 1.1; letter-spacing: -.02em; font-variation-settings: 'wdth' 76, 'wght' 800; text-wrap: balance; opacity: 0; transform: translateY(22px); transition: opacity .22s, transform .45s cubic-bezier(.2, .8, .2, 1), font-variation-settings .6s; }
+.film-1 .film p:nth-of-type(1), .film-2 .film p:nth-of-type(2) { opacity: 1; transform: none; font-variation-settings: 'wdth' 100, 'wght' 800; }
+/* A small light while the 3D is still downloading. */
+.film i { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 24px 6px var(--ice); animation: spark 1s ease-in-out infinite; transition: opacity .3s; }
+.film-on .film i { animation: none; opacity: 0; }
+@keyframes spark { 50% { transform: scale(.45); opacity: .5; } }
 .lede { margin-top: 14px; font-size: 19px; }
 
 .btn {
